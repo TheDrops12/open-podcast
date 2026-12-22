@@ -1,5 +1,5 @@
-# Construye el instalador de Open Podcast para Windows.
-#   powershell -ExecutionPolicy Bypass -File build.ps1            (las dos ediciones + instalador)
+﻿# Construye el instalador de Open Podcast para Windows.
+#   powershell -ExecutionPolicy Bypass -File build.ps1            (las dos ediciones + sus instaladores)
 #   powershell -ExecutionPolicy Bypass -File build.ps1 -Only cuda (solo una edición, sin instalador)
 # Requisitos: .venv (CUDA) y .venv-dml (DirectML) creados según el README, e Inno Setup 6.
 param([ValidateSet("", "cuda", "directml")][string]$Only = "")
@@ -43,7 +43,9 @@ if (-not $Only) {
     $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $iscc) { throw "No se encontró Inno Setup 6 (winget install JRSoftware.InnoSetup)" }
-    & $iscc "$pkg\installer.iss"
-    if ($LASTEXITCODE) { throw "Inno Setup falló" }
+    foreach ($ed in $editions.Keys) {
+        & $iscc "/DEdition=$ed" "$pkg\installer.iss"
+        if ($LASTEXITCODE) { throw "Inno Setup falló en la edición $ed" }
+    }
     Write-Host "`nInstalador listo en: $root\dist\installer" -ForegroundColor Green
 }

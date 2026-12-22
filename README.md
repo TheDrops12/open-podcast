@@ -2,6 +2,18 @@
 
 Tu propia herramienta para que la voz suene como grabada en un estudio. Corre en tu equipo y abre una página en el navegador. Tus audios no salen de tu ordenador.
 
+## Descargar
+
+En [Releases](https://github.com/TheDrops12/open-podcast/releases):
+
+| Equipo | Archivo |
+|---|---|
+| Windows con NVIDIA (GeForce / RTX) | `OpenPodcast-1.0.0-Windows-NVIDIA.exe` |
+| Windows con AMD, Intel o sin tarjeta | `OpenPodcast-1.0.0-Windows-AMD-Intel.exe` |
+| Mac con chip M y macOS 14 o posterior | `OpenPodcast-1.0.0-AppleSilicon.dmg` |
+
+Los instaladores no están firmados con un certificado de pago, así que el sistema avisa la primera vez. En Windows: **Más información → Ejecutar de todas formas**. En Mac: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+
 ## Cómo funciona
 
 Al pulsar **Procesar**, el audio se separa una sola vez en capas que, sumadas, dan exactamente el original:
@@ -48,7 +60,7 @@ Con otro nombre (por ejemplo, `radio`) creas un perfil nuevo, que aparecerá en 
 
 ## App de Windows
 
-Instala `dist\installer\OpenPodcast-1.0.0-Setup.exe` (va acompañado de archivos `.bin`, que deben estar en la misma carpeta). El instalador detecta la tarjeta gráfica y copia la edición adecuada:
+Hay un instalador por tipo de tarjeta gráfica (Windows 10 u 11 de 64 bits). Si te equivocas, el instalador te avisa:
 
 | Edición | Tarjetas | Cómo acelera |
 |---|---|---|
@@ -108,7 +120,7 @@ py -3.11 -m venv .venv-dml
 - `app/desktop.py`: ventana de escritorio (pywebview / WebView2).
 - `app/paths.py`: rutas en desarrollo y en la app instalada.
 - `packaging/`: icono, configuración de PyInstaller y del instalador.
-- `build.ps1`: construye las dos ediciones de Windows y el instalador.
+- `build.ps1`: construye las dos ediciones de Windows y sus instaladores.
 - `build_mac.sh`: construye la app y el DMG de Mac (Apple Silicon).
 - `packaging/make_mac_zip.py`: arma el paquete para llevar al Mac.
 - `packaging/smoke_test.py`: prueba automática que usa `build_mac.sh`.

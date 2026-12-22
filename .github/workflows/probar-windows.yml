@@ -1,0 +1,50 @@
+# Instala, prueba y desinstala los instaladores de Windows de un release (también si es borrador).
+name: Probar instaladores de Windows
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release a probar
+        default: v1.0.0
+permissions:
+  contents: write   # necesario para leer borradores
+jobs:
+  probar:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        edicion: [NVIDIA, AMD-Intel]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      PYTHONUTF8: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar
+        run: gh release download $env:TAG -p "*Windows-${{ matrix.edicion }}.exe" -D instalador
+      - name: Instalar
+        run: |
+          $exe = (Get-ChildItem instalador\*.exe).FullName
+          $p = Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/TASKS=desktopicon' -Wait -PassThru
+          if ($p.ExitCode) { throw "El instalador terminó con código $($p.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\Open Podcast\Open Podcast.exe"
+          foreach ($f in $app, "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Open Podcast.lnk", "$([Environment]::GetFolderPath('Desktop'))\Open Podcast.lnk") {
+            if (-not (Test-Path $f)) { throw "Falta $f" }
+          }
+      - name: Probar la app
+        run: |
+          $env:OPENPODCAST_PORT = '8799'
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Open Podcast\Open Podcast.exe" -PassThru
+          python packaging/smoke_test.py app muestras/voz_ruidosa.mp3 8799
+          $code = $LASTEXITCODE
+          Get-Content "$env:LOCALAPPDATA\OpenPodcast\open-podcast.log" -Tail 30
+          Stop-Process -Id $p.Id -Force
+          exit $code
+      - name: Desinstalar
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Open Podcast"
+          Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 5
+          if (Test-Path "$dir\Open Podcast.exe") { throw 'No se desinstaló' }

@@ -1,5 +1,14 @@
-; Instalador de Open Podcast (Inno Setup 6). Se genera con build.ps1.
-; Lleva las dos ediciones y al instalar copia solo la que corresponde a la tarjeta gráfica.
+﻿; Instalador de Open Podcast (Inno Setup 6). Se genera con build.ps1, uno por edición:
+;   ISCC /DEdition=cuda installer.iss       NVIDIA
+;   ISCC /DEdition=directml installer.iss   AMD, Intel o sin tarjeta
+#ifndef Edition
+  #define Edition "cuda"
+#endif
+#if Edition == "cuda"
+  #define Suffix "NVIDIA"
+#else
+  #define Suffix "AMD-Intel"
+#endif
 
 #define AppName "Open Podcast"
 #define AppVersion "1.0.0"
@@ -19,34 +28,19 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir=..\dist\installer
-OutputBaseFilename=OpenPodcast-{#AppVersion}-Setup
+OutputBaseFilename=OpenPodcast-{#AppVersion}-Windows-{#Suffix}
 SetupIconFile=open-podcast.ico
 UninstallDisplayIcon={app}\{#AppExe}
 WizardStyle=modern
 Compression=lzma2/normal
 SolidCompression=no
-DiskSpanning=yes
-DiskSliceSize=max
 LZMANumBlockThreads=8
 
 [Languages]
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
-[CustomMessages]
-es.EdCuda=NVIDIA (GeForce / RTX) - aceleración CUDA, la más rápida
-es.EdDml=AMD Radeon, Intel Arc u otra - aceleración DirectML (también sirve sin tarjeta)
-es.Detected=Tarjeta detectada:
-
-[Types]
-Name: "auto"; Description: "Según la tarjeta gráfica"; Flags: iscustom
-
-[Components]
-Name: "cuda"; Description: "{cm:EdCuda}"; Flags: exclusive
-Name: "directml"; Description: "{cm:EdDml}"; Flags: exclusive
-
 [Files]
-Source: "..\dist\cuda\Open Podcast\*"; DestDir: "{app}"; Components: cuda; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\dist\directml\Open Podcast\*"; DestDir: "{app}"; Components: directml; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\{#Edition}\Open Podcast\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]
 ; al cambiar de edición no deben quedar bibliotecas de la otra
@@ -67,9 +61,6 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 Type: filesandordirs; Name: "{localappdata}\OpenPodcast"
 
 [Code]
-var
-  GpuNames: String;
-
 function DetectGpus(): String;
 var
   Locator, Service, Items, Item: Variant;
@@ -91,19 +82,24 @@ begin
   end;
 end;
 
-procedure InitializeWizard();
+function InitializeSetup(): Boolean;
+var
+  Gpus: String;
+  HasNvidia: Boolean;
 begin
-  GpuNames := DetectGpus();
-  if Pos('NVIDIA', Uppercase(GpuNames)) > 0 then
-    WizardSelectComponents('cuda,!directml')
-  else
-    WizardSelectComponents('!cuda,directml');
-end;
-
-procedure CurPageChanged(CurPageID: Integer);
-begin
-  if (CurPageID = wpSelectComponents) and (GpuNames <> '') then
-    WizardForm.SelectComponentsLabel.Caption :=
-      CustomMessage('Detected') + ' ' + GpuNames + #13#10 +
-      'Ya está elegida la edición adecuada; cámbiala solo si sabes lo que haces.';
+  Result := True;
+  Gpus := DetectGpus();
+  if Gpus = '' then Exit;
+  HasNvidia := Pos('NVIDIA', Uppercase(Gpus)) > 0;
+#if Edition == "cuda"
+  if not HasNvidia then
+    Result := SuppressibleMsgBox('Este instalador es para tarjetas NVIDIA y en este equipo se detectó: ' + Gpus + '.' + #13#10#13#10 +
+      'La app va a funcionar, pero más lento. Conviene usar el instalador "AMD-Intel".' + #13#10#13#10 +
+      '¿Instalar igualmente?', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+#else
+  if HasNvidia then
+    Result := SuppressibleMsgBox('Este equipo tiene una tarjeta NVIDIA (' + Gpus + ').' + #13#10#13#10 +
+      'La app va a funcionar, pero con el instalador "NVIDIA" es mucho más rápida.' + #13#10#13#10 +
+      '¿Instalar igualmente?', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+#endif
 end;
