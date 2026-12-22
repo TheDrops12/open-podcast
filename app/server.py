@@ -1,19 +1,21 @@
 """Servidor web local: separa el audio en capas y exporta la mezcla final."""
 from __future__ import annotations
 
+import json
 import shutil
 import threading
 import uuid
 import webbrowser
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .engine import DEFAULT_MIX, REMOVE_RANGE_DB, Enhancer
-from .paths import STATIC, WORK
+from .paths import SETTINGS, STATIC, WORK
 from .tone import PROFILES
 STEMS = ("voice", "enh", "noise", "music")
 
@@ -90,11 +92,15 @@ def render(job_id: str, req: RenderRequest):
         raise HTTPException(400, "Formato no válido")
     loudness = max(-30.0, min(req.loudness, -10.0))
     dst = WORK / job_id / f"final.{req.fmt}"
-    with queue_lock:
-        enhancer.render(WORK / job_id, dst, req.mix, req.bands[:16], loudness, req.fmt,
-                        job["meta"]["channels"])
+    try:
+        with queue_lock:
+            silent = enhancer.render(WORK / job_id, dst, req.mix, req.bands[:16], loudness, req.fmt,
+                                     job["meta"]["channels"])
+    except Exception as exc:  # el detalle va al registro; en la interfaz, un mensaje corto
+        print("Error al exportar:", exc)
+        raise HTTPException(500, "falló la preparación del audio") from exc
     job["final"] = dst.name
-    return {"ok": True}
+    return {"ok": True, "silent": silent}
 
 
 @app.get("/api/jobs/{job_id}/final")
@@ -111,6 +117,33 @@ def get_final(job_id: str):
 def status():
     return {"device": enhancer.status(), "profiles": list_profiles(), "default_mix": DEFAULT_MIX,
             "remove_range_db": REMOVE_RANGE_DB}
+
+
+class Settings(BaseModel):
+    theme: Literal["system", "light", "dark"] = "system"
+
+
+def load_settings() -> Settings:
+    try:
+        return Settings(**json.loads(SETTINGS.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):  # no existe o está dañado
+        return Settings()
+
+
+@app.put("/api/settings")
+def put_settings(settings: Settings):
+    # En un archivo y no en localStorage: la app de escritorio cambia de puerto en cada
+    # arranque y el navegador lo trataría como otro sitio.
+    SETTINGS.write_text(json.dumps(settings.model_dump()), encoding="utf-8")
+    return settings
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    """La página sale ya con el tema elegido, para que no parpadee al abrir."""
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    html = html.replace('data-theme="system"', f'data-theme="{load_settings().theme}"', 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")

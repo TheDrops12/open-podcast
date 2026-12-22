@@ -6,6 +6,7 @@ build/
 dist/
 work/
 webview/
+ajustes.json
 *.log
 # se descargan o copian al construir
 packaging/models/

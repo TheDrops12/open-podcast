@@ -43,8 +43,15 @@ header { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; flex
 .logo .bar:nth-of-type(4) { animation-delay: -.9s; } .logo .bar:nth-of-type(5) { animation-delay: -1.2s; }
 @keyframes logoBars { 0%, 100% { transform: scaleY(.6); } 50% { transform: scaleY(1); } }
 h1 { margin: 0; font-size: clamp(32px, 5vw, 46px); line-height: 1.05; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; }
-.tag { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
+.topright { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);
        background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; border-radius: 99px; }
+.theme { display: inline-flex; flex: none; gap: 2px; padding: 3px; background: var(--recess); border: 1px solid var(--line); border-radius: 99px; }
+.theme button { display: grid; place-items: center; width: 34px; height: 28px; padding: 0; border-radius: 99px; background: none;
+                color: var(--muted); transition: color .2s, background .2s; }
+.theme button:hover { color: var(--ink); }
+.theme button[aria-pressed=true] { background: var(--panel); color: var(--accent); box-shadow: 0 1px 3px #0003, 0 1px 0 var(--panel-edge) inset; }
+.theme svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .led { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .led.wait { background: var(--muted); box-shadow: none; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .2; } }
@@ -261,10 +268,15 @@ footer { color: var(--muted); font-size: 14px; text-align: center; margin-top: 2
     --shadow: 0 1px 0 var(--panel-edge) inset, 0 18px 40px -22px #3a352b66;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme=light]) {
       --bg: #141413; --panel: #1e1e1c; --panel-edge: #2a2a27; --recess: #121211; --ink: #efede8;
       --muted: #94918a; --line: #302f2c; --accent-soft: #ff5b1f2e; --knob-hi: #2c2c2a; --knob-lo: #050505;
       --shadow: 0 1px 0 var(--panel-edge) inset, 0 18px 40px -22px #000c;
     }
+  }
+  :root[data-theme=dark] {
+    --bg: #141413; --panel: #1e1e1c; --panel-edge: #2a2a27; --recess: #121211; --ink: #efede8;
+    --muted: #94918a; --line: #302f2c; --accent-soft: #ff5b1f2e; --knob-hi: #2c2c2a; --knob-lo: #050505;
+    --shadow: 0 1px 0 var(--panel-edge) inset, 0 18px 40px -22px #000c;
   }
 }

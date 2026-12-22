@@ -37,25 +37,51 @@ class Api:
 
     def __init__(self) -> None:
         self._window = None  # privado: pywebview no recorre atributos con _
+        self._dest = None  # destino elegido en "Guardar como"
 
-    def save_final(self, job_id: str) -> dict:
-        from .server import WORK, jobs
+    def choose_destination(self, job_id: str, fmt: str) -> dict:
+        """Abre el diálogo "Guardar como"; el audio se prepara después, si no se cancela."""
+        from .server import jobs
         import webview
 
         job = jobs.get(job_id)
-        if not job or "final" not in job:
-            return {"ok": False, "error": "El archivo aún no está listo"}
-        src = WORK / job_id / job["final"]
-        name = f"{Path(job['name'] or 'audio').stem}_mejorado{src.suffix}"
+        if not job:
+            return {"ok": False, "error": "El audio ya no está disponible"}
+        name = f"{Path(job['name'] or 'audio').stem}_mejorado.{fmt}"
         start = str(Path.home() / "Music") if (Path.home() / "Music").exists() else str(Path.home())
-        kinds = ("Audio WAV (*.wav)",) if src.suffix == ".wav" else ("Audio MP3 (*.mp3)",)
+        kinds = ("Audio WAV (*.wav)",) if fmt == "wav" else ("Audio MP3 (*.mp3)",)
         dest = self._window.create_file_dialog(webview.SAVE_DIALOG, directory=start, save_filename=name,
                                               file_types=kinds)
         if not dest:
             return {"ok": False, "cancelled": True}
-        dest = dest if isinstance(dest, str) else dest[0]
-        shutil.copyfile(src, dest)
-        return {"ok": True, "path": dest}
+        self._dest = dest if isinstance(dest, str) else dest[0]
+        return {"ok": True}
+
+    def save_final(self, job_id: str) -> dict:
+        """Copia el audio ya preparado al destino elegido."""
+        from .server import WORK, jobs
+
+        job = jobs.get(job_id)
+        if not job or "final" not in job or not self._dest:
+            return {"ok": False, "error": "El archivo aún no está listo"}
+        try:
+            shutil.copyfile(WORK / job_id / job["final"], self._dest)
+        except OSError as exc:
+            return {"ok": False, "error": exc.strerror or str(exc)}
+        return {"ok": True, "path": self._dest}
+
+    def set_theme(self, theme: str) -> None:
+        """Pone la barra de título de Windows a juego con el tema (en Mac sigue al sistema)."""
+        if MAC or not self._window or not self._window.native:
+            return
+        form = self._window.native
+        if theme == "system":
+            form.update_title_bar_theme()
+            return
+        import ctypes
+        dark = ctypes.c_int(theme == "dark")
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(  # 20 = DWMWA_USE_IMMERSIVE_DARK_MODE
+            ctypes.c_void_p(form.Handle.ToInt64()), 20, ctypes.byref(dark), 4)
 
     def show_in_folder(self, path: str) -> None:
         import subprocess
@@ -69,7 +95,7 @@ def main() -> None:
     import uvicorn
     import webview
 
-    from .server import app, enhancer
+    from .server import app, enhancer, load_settings
 
     port = int(os.environ.get("OPENPODCAST_PORT") or 0) or _free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None,
@@ -90,10 +116,13 @@ def main() -> None:
         time.sleep(0.05)
 
     api = Api()
+    theme = load_settings().theme
     window = webview.create_window(
         "Open Podcast", f"http://127.0.0.1:{port}/", js_api=api,
-        width=1220, height=900, min_size=(760, 620), background_color="#141413", text_select=True)
+        width=1220, height=900, min_size=(760, 620), text_select=True,
+        background_color="#e4e2dc" if theme == "light" else "#141413")
     api._window = window
+    window.events.shown += lambda: api.set_theme(theme)
     if MAC:  # el icono lo pone el paquete .app
         webview.start(private_mode=False, storage_path=str(DATA / "webview"))
     else:

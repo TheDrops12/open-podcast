@@ -74,7 +74,7 @@ const Engine = {
     else {
       const d = { voice: 1 - this.defaultMix.enhance, enh: this.defaultMix.enhance,
                   noise: this.removeGain(this.defaultMix.noise), music: this.removeGain(this.defaultMix.music) };
-      ref = this.meta.mix_lufs + 10 * Math.log10(this.mixPower(g) / this.mixPower(d));
+      ref = this.meta.mix_lufs + (10 * Math.log10(this.mixPower(g) / this.mixPower(d)) || 0);  // 0/0 si todo es silencio
     }
     const gainDb = clampN(this.loudness - ref, -30, 30);
     this.master.gain.setTargetAtTime(Math.pow(10, gainDb / 20), t, 0.03);

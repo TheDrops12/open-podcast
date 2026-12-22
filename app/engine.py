@@ -238,7 +238,8 @@ class Enhancer:
         return out / np.maximum(weight, 1e-6)
 
     def finish(self, src: Path, dst: Path, studio: bool, fmt: str, loudness: float,
-               channels: int, eq: list[dict] | None = None) -> None:
+               channels: int, eq: list[dict] | None = None) -> bool:
+        """Exporta el audio final. Devuelve True si quedó prácticamente en silencio."""
         filters = eq_filters(eq or [])
         if studio:
             # compresión suave: Adobe deja más dinámica que un compresor de radio
@@ -248,15 +249,22 @@ class Enhancer:
                               capture_output=True, text=True, encoding="utf-8", errors="replace",
                               creationflags=NO_WINDOW)
         m = json.loads(proc.stderr[proc.stderr.rfind("{"):proc.stderr.rfind("}") + 1])
-        # segunda pasada en modo lineal: sube o baja el volumen sin aplastar la dinámica
-        filters.append(
-            f"loudnorm=I={loudness}:TP=-2:LRA=20:linear=true:measured_I={m['input_i']}"
-            f":measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
-            f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
+        measured = np.isfinite(float(m["input_i"]))
+        if measured:
+            # segunda pasada en modo lineal: sube o baja el volumen sin aplastar la dinámica
+            filters.append(
+                f"loudnorm=I={loudness}:TP=-2:LRA=20:linear=true:measured_I={m['input_i']}"
+                f":measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+                f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
+        else:
+            # silencio o menos de 0,4 s: no hay volumen que medir (-inf) y loudnorm lo rechaza.
+            # Se deja el nivel como está y solo se limitan los picos a -2 dB.
+            filters.append("alimiter=limit=0.794:level=false")
         codec = {"mp3": ["-c:a", "libmp3lame", "-b:a", "192k"],
                  "wav": ["-c:a", "pcm_s24le"]}[fmt]
         _run([find_ffmpeg(), "-y", "-i", str(src), "-af", ",".join(filters),
               "-ar", str(SR), "-ac", str(channels), *codec, str(dst)])
+        return not measured and float(m["input_tp"]) < -40
 
     # -- análisis (una vez por archivo) --------------------------------------
     def analyze(self, src: Path, folder: Path, profile: str | None = "adobe",
@@ -295,12 +303,12 @@ class Enhancer:
 
     # -- exportación ---------------------------------------------------------
     def render(self, folder: Path, dst: Path, mix: dict, eq: list[dict], loudness: float,
-               fmt: str, channels: int) -> None:
+               fmt: str, channels: int) -> bool:
         audio = mix_stems(folder, mix)
         with tempfile.TemporaryDirectory() as tmp:
             mid = Path(tmp) / "mix.wav"
             sf.write(mid, audio, SR, subtype="FLOAT")
-            self.finish(mid, dst, float(mix.get("enhance", 1)) > 0, fmt, loudness, channels, eq)
+            return self.finish(mid, dst, float(mix.get("enhance", 1)) > 0, fmt, loudness, channels, eq)
 
 
 # ---- mezcla de capas (la misma fórmula que usa el navegador, en static/player.js) ----

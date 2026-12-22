@@ -28,6 +28,7 @@ else:
     DATA = RES
 WORK = DATA / "work"
 WORK.mkdir(parents=True, exist_ok=True)
+SETTINGS = DATA / "ajustes.json"  # preferencias del usuario (tema)
 
 # Modelos incluidos en la app: no se descarga nada de internet.
 if (MODELS / "hf").exists():
