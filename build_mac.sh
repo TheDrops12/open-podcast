@@ -68,7 +68,7 @@ chmod +x "$PKG/bin-mac/ffmpeg"
 # se guarda la lista antes de buscar: con pipefail, "ffmpeg | grep -q" puede fallar sin motivo
 FILTERS="$("$PKG/bin-mac/ffmpeg" -hide_banner -filters 2>/dev/null)"
 ENCODERS="$("$PKG/bin-mac/ffmpeg" -hide_banner -encoders 2>/dev/null)"
-for f in loudnorm ebur128 acompressor equalizer highpass lowpass bandreject bass treble; do
+for f in loudnorm ebur128 acompressor alimiter equalizer highpass lowpass bandreject bass treble; do
   grep -qw "$f" <<<"$FILTERS" || fail "a este ffmpeg le falta el filtro $f."
 done
 grep -q libmp3lame <<<"$ENCODERS" || fail "este ffmpeg no puede exportar MP3."
@@ -99,7 +99,7 @@ fi
 echo "==> 7/7 Instalador DMG"
 STAGE="$ROOT/build/dmg"; rm -rf "$STAGE"; mkdir -p "$STAGE"
 ditto "$APP" "$STAGE/Open Podcast.app"; ln -s /Applications "$STAGE/Aplicaciones"
-DMG="$ROOT/dist/mac/OpenPodcast-1.0.0-AppleSilicon.dmg"; rm -f "$DMG"
+DMG="$ROOT/dist/mac/OpenPodcast-1.1.0-AppleSilicon.dmg"; rm -f "$DMG"
 hdiutil create -volname "Open Podcast" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
 if [[ -n "${SIGN_IDENTITY:-}" && -n "${NOTARY_PROFILE:-}" ]]; then

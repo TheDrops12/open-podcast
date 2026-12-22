@@ -11,7 +11,7 @@
 #endif
 
 #define AppName "Open Podcast"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 #define AppExe "Open Podcast.exe"
 
 [Setup]

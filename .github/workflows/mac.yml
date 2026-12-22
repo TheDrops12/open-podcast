@@ -1,7 +1,13 @@
 # Construye y prueba el instalador de Mac (Apple Silicon) en un Mac de GitHub.
-# Se lanza a mano: pestaña Actions → Instalador de Mac → Run workflow.
+# Se lanza a mano: pestaña Actions → Instalador de Mac → Run workflow. El DMG se adjunta al release
+# indicado, que tiene que existir (puede ser un borrador).
 name: Instalador de Mac
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release al que se adjunta el DMG
+        default: v1.1.0
 permissions:
   contents: write
 jobs:
@@ -10,15 +16,13 @@ jobs:
     timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - name: Construir y probar
         run: bash build_mac.sh
-      - name: Publicar el DMG en Releases
-        run: |
-          gh release create "mac-${{ github.run_number }}" "$HOME"/OpenPodcast-build/dist/mac/*.dmg \
-            --target "$GITHUB_SHA" --title "Open Podcast para Mac (${{ github.run_number }})" \
-            --notes "Para Mac con chip M y macOS 14 o posterior. Abrir el DMG y arrastrar la app a Aplicaciones."
+      - name: Adjuntar el DMG al release
+        run: gh release upload "$TAG" "$HOME"/OpenPodcast-build/dist/mac/*.dmg --clobber
       - name: Guardar el registro si algo falla
         if: failure()
         uses: actions/upload-artifact@v4

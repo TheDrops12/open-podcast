@@ -8,9 +8,9 @@ En [Releases](https://github.com/TheDrops12/open-podcast/releases):
 
 | Equipo | Archivo |
 |---|---|
-| Windows con NVIDIA (GeForce / RTX) | `OpenPodcast-1.0.0-Windows-NVIDIA.exe` |
-| Windows con AMD, Intel o sin tarjeta | `OpenPodcast-1.0.0-Windows-AMD-Intel.exe` |
-| Mac con chip M y macOS 14 o posterior | `OpenPodcast-1.0.0-AppleSilicon.dmg` |
+| Windows con NVIDIA (GeForce / RTX) | `OpenPodcast-1.1.0-Windows-NVIDIA.exe` |
+| Windows con AMD, Intel o sin tarjeta | `OpenPodcast-1.1.0-Windows-AMD-Intel.exe` |
+| Mac con chip M y macOS 14 o posterior | `OpenPodcast-1.1.0-AppleSilicon.dmg` |
 
 Los instaladores no están firmados con un certificado de pago, así que el sistema avisa la primera vez. En Windows: **Más información → Ejecutar de todas formas**. En Mac: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
 
@@ -31,7 +31,9 @@ Después, el navegador mezcla esas capas **en vivo** con tres perillas, como los
 | **Sacar música** | 0% = música original, 100% = sin música. |
 | **Mejorar voz** | Mezcla entre la voz limpia con su tono original (0%) y la voz con tono de estudio (100%). |
 
-Mover las perillas no vuelve a procesar nada. Para girarlas, arrastra arriba/abajo o usa la rueda o las flechas; con Mayús el ajuste es fino y con doble clic vuelven al valor inicial. **Original/Mejorado** compara con el audio sin tocar, al mismo volumen. Solo se procesa al **Descargar**: el servidor hace la misma mezcla y le aplica el ecualizador, una compresión suave y el volumen elegido.
+Mover las perillas no vuelve a procesar nada. Para girarlas, arrastra arriba/abajo o usa la rueda o las flechas; con Mayús el ajuste es fino y con doble clic vuelven al valor inicial. **Original/Mejorado** compara con el audio sin tocar, al mismo volumen. Solo se procesa al pulsar **Guardar como…**: eliges carpeta y nombre, y el servidor hace la misma mezcla y le aplica el ecualizador, una compresión suave y el volumen elegido.
+
+El **tema** (del sistema, claro u oscuro) se elige arriba a la derecha y se recuerda al volver a abrir la app.
 
 ## Ecualizador
 
@@ -46,7 +48,7 @@ Después de mejorar un audio aparece un ecualizador paramétrico que se escucha 
 - **Guía**: según la frecuencia del punto, explica qué es esa zona de la voz (Retumbe, Cuerpo, Barro, Nasal, Claridad, Presencia, Eses, Aire) y cuándo subirla o bajarla.
 - **Arreglos rápidos** ("Chillona", "Encajonada", "Voz de radio"…) y barras de ganancia clásicas.
 
-Al descargar, la misma curva se aplica con ffmpeg y el volumen se reajusta al nivel elegido.
+Al guardar, la misma curva se aplica con ffmpeg y el volumen se reajusta al nivel elegido.
 
 ## Perfiles de tono
 
@@ -78,7 +80,7 @@ La app usa la GPU de Apple (Metal) para separar la música y el procesador para 
 1. En Windows: `.\.venv\Scripts\python packaging\make_mac_zip.py` genera `dist\OpenPodcast-para-Mac.zip`.
 2. En el Mac: descomprimirlo y ejecutar `bash build_mac.sh` en la Terminal (pasos detallados en `LEEME.txt`, dentro del ZIP).
 
-El script no usa Homebrew ni administrador: instala todo en `~/OpenPodcast-build`, prueba la app y genera ahí `dist/mac/OpenPodcast-1.0.0-AppleSilicon.dmg`, con modelos y ffmpeg incluidos. Si falla, el detalle queda en `~/OpenPodcast-build/construccion.log`.
+El script no usa Homebrew ni administrador: instala todo en `~/OpenPodcast-build`, prueba la app y genera ahí `dist/mac/OpenPodcast-1.1.0-AppleSilicon.dmg`, con modelos y ffmpeg incluidos. Si falla, el detalle queda en `~/OpenPodcast-build/construccion.log`.
 
 **Gatekeeper:** sin cuenta de Apple Developer la app va firmada solo localmente. En el Mac donde se construyó abre normal; en otro Mac, la primera vez hay que intentar abrirla y luego ir a Ajustes del Sistema → Privacidad y seguridad → **Abrir igualmente**. Con cuenta de desarrollador (99 USD/año), `build_mac.sh` firma y notariza si defines `SIGN_IDENTITY` y `NOTARY_PROFILE`.
 
