@@ -50,6 +50,8 @@ const ZONES = [
     care: "Si el audio original era de mala calidad, subirlo también sube el siseo." },
 ];
 const zoneOf = f => ZONES.find(z => f >= z.lo && f < z.hi) || (f < 20 ? ZONES[0] : ZONES[ZONES.length - 1]);
+// textos en el idioma elegido (static/i18n.js)
+const zoneT = z => loc("zones", z.id, z), typeT = k => loc("types", k, TYPES[k]), fixT = f => loc("fixes", f.id, f);
 
 const TYPES = {
   peaking:   { name: "Campana", gain: true, q: true,
@@ -77,17 +79,17 @@ const DEFAULTS = [
   { zone: "air", type: "highshelf", f: 12000, q: 0.7 },
 ];
 const FIXES = [
-  { label: "Apagada, sin brillo", set: { clarity: 2, presence: 2, air: 3 },
+  { id: "dull", label: "Apagada, sin brillo", set: { clarity: 2, presence: 2, air: 3 },
     msg: "Subí «Claridad», «Presencia» y «Aire» para abrir la voz y darle brillo." },
-  { label: "Chillona / eses que silban", set: { presence: -2, sibilance: -5, air: -1 },
+  { id: "harsh", label: "Chillona / eses que silban", set: { presence: -2, sibilance: -5, air: -1 },
     msg: "Bajé «Eses» (donde silban la S y la Z) y un poco de «Presencia» para suavizarla." },
-  { label: "Encajonada / a lata", set: { mud: -3, box: -3 },
+  { id: "boxy", label: "Encajonada / a lata", set: { mud: -3, box: -3 },
     msg: "Bajé «Barro» y «Nasal / lata», las dos zonas que hacen sonar a habitación pequeña o a teléfono." },
-  { label: "Delgada, sin cuerpo", set: { body: 3, mud: 1 },
+  { id: "thin", label: "Delgada, sin cuerpo", set: { body: 3, mud: 1 },
     msg: "Subí «Cuerpo» para darle peso y calidez." },
-  { label: "Retumba / golpes", set: { body: -2 }, hp: 90,
+  { id: "boomy", label: "Retumba / golpes", set: { body: -2 }, hp: 90,
     msg: "Cambié «Retumbe» por un pasa altos a 90 Hz, que elimina golpes y graves que la voz no necesita, y bajé un poco «Cuerpo»." },
-  { label: "Voz de radio", set: { body: 3, mud: -2, box: -1, clarity: 2, air: 3 }, hp: 70,
+  { id: "radio", label: "Voz de radio", set: { body: 3, mud: -2, box: -1, clarity: 2, air: 3 }, hp: 70,
     msg: "Curva típica de locutor: pasa altos a 70 Hz, más cuerpo, menos barro y más claridad y aire." },
 ];
 
@@ -99,8 +101,8 @@ let actx = null, srcNode = null, analyser = null, chain = new Map(), soloNode = 
 const fToX = f => Math.log(f / FMIN) / Math.log(FMAX / FMIN);
 const xToF = x => FMIN * Math.pow(FMAX / FMIN, x);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const fmtF = f => f < 1000 ? Math.round(f) + " Hz" : (f / 1000).toFixed(f < 10000 ? 2 : 1).replace(".", ",") + " kHz";
-const fmtG = g => (g > 0 ? "+" : "") + g.toFixed(1).replace(".", ",") + " dB";
+const fmtF = f => f < 1000 ? Math.round(f) + " Hz" : dec((f / 1000).toFixed(f < 10000 ? 2 : 1)) + " kHz";
+const fmtG = g => (g > 0 ? "+" : "") + dec(g.toFixed(1)) + " dB";
 const sel = () => bands.find(b => b.uid === selUid);
 
 function resetBands() {
@@ -220,7 +222,7 @@ function draw() {
   g.textAlign = "center";
   for (const z of ZONES) {
     const x = (fToX(z.lo) + fToX(z.hi)) / 2 * W;
-    g.fillStyle = s && zoneOf(s.f) === z ? "#ff5b1f" : "#5a5c57"; g.fillText(z.name, x, 14 * dpr);
+    g.fillStyle = s && zoneOf(s.f) === z ? "#ff5b1f" : "#5a5c57"; g.fillText(zoneT(z).name, x, 14 * dpr);
   }
   // espectro en vivo
   if (analyser && Engine.playing) {
@@ -266,9 +268,9 @@ function draw() {
   const t = bands.find(b => b.uid === (drag ? drag.uid : hoverUid)) || null;
   if (t) {
     const [x, y] = nodePos(t);
-    const parts = [zoneOf(t.f).name, fmtF(t.f)];
+    const parts = [zoneT(zoneOf(t.f)).name, fmtF(t.f)];
     if (TYPES[t.type].gain) parts.push(fmtG(t.g));
-    if (TYPES[t.type].q) parts.push("Q " + t.q.toFixed(2).replace(".", ","));
+    if (TYPES[t.type].q) parts.push("Q " + dec(t.q.toFixed(2)));
     const text = parts.join(" · "); g.font = `${11 * dpr}px system-ui`;
     const tw = g.measureText(text).width + 14 * dpr, th = 20 * dpr;
     let tx = clamp(x - tw / 2, 2, W - tw - 2), ty = y - 34 * dpr; if (ty < 2) ty = y + 16 * dpr;
@@ -324,7 +326,7 @@ function bindCanvas() {
   c.addEventListener("dblclick", ev => {
     const h = hit(ev);
     if (h.band) { h.band.g = 0; changed(h.band); return; }
-    if (bands.length >= MAXB) return message("Máximo " + MAXB + " bandas.");
+    if (bands.length >= MAXB) return message(t("Máximo de bandas: ") + MAXB);
     const f = xToF(h.x / geo.W), gv = clamp(Math.round(geo.dbOf(h.y) * 10) / 10, -DBR, DBR);
     const used = new Set(bands.map(b => b.color));
     const nb = { type: "peaking", f, g: gv, q: 1.0, on: true, uid: uidSeq++,
@@ -354,8 +356,8 @@ function message(t) { $("fixMsg").textContent = t; if (!t) document.querySelecto
 // ----------------------- panel de la banda -----------------------
 function renderPanel(force) {
   const b = sel(), p = $("bandPanel");
-  if (!b) { p.innerHTML = `<div class="empty">Haz doble clic en la curva para añadir una banda.</div>`; $("info").innerHTML = ""; return; }
-  const t = TYPES[b.type], idx = bands.indexOf(b) + 1;
+  if (!b) { p.innerHTML = `<div class="empty">${t("Haz doble clic en la curva para añadir una banda.")}</div>`; $("info").innerHTML = ""; return; }
+  const type = TYPES[b.type], idx = bands.indexOf(b) + 1;
   // si el foco está en un campo de este panel, solo se actualizan los valores
   if (!force && p.dataset.uid == b.uid && p.dataset.type === b.type && $("pF")) {
     syncPanelValues(b); renderInfo(b); return;
@@ -363,13 +365,13 @@ function renderPanel(force) {
   p.dataset.uid = b.uid; p.dataset.type = b.type;
   p.innerHTML = `
     <span class="dot" style="background:${b.color}">${idx}</span>
-    <select id="pType">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${k === b.type ? "selected" : ""}>${v.name}</option>`).join("")}</select>
-    <label>Frecuencia <input id="pF" type="number" min="20" max="20000" step="1"> Hz</label>
-    <label class="${t.gain ? "" : "off"}">Ganancia <input id="pG" type="number" min="-18" max="18" step="0.1" ${t.gain ? "" : "disabled"}> dB</label>
-    <label class="${t.q ? "" : "off"}">Q <input id="pQ" type="number" min="0.1" max="18" step="0.05" ${t.q ? "" : "disabled"}></label>
-    <label class="switch"><input type="checkbox" id="pOn" ${b.on ? "checked" : ""}> Activa</label>
-    <button class="ghost small ${soloOn ? "soloOn" : ""}" id="pSolo" title="Escucha solo esta zona para localizar problemas">🎧 Escuchar sola</button>
-    <button class="ghost small" id="pDel" title="Borrar banda (Supr)">Borrar</button>`;
+    <select id="pType">${Object.entries(TYPES).map(([k]) => `<option value="${k}" ${k === b.type ? "selected" : ""}>${typeT(k).name}</option>`).join("")}</select>
+    <label>${t("Frecuencia")} <input id="pF" type="number" min="20" max="20000" step="1"> Hz</label>
+    <label class="${type.gain ? "" : "off"}">${t("Ganancia")} <input id="pG" type="number" min="-18" max="18" step="0.1" ${type.gain ? "" : "disabled"}> dB</label>
+    <label class="${type.q ? "" : "off"}">Q <input id="pQ" type="number" min="0.1" max="18" step="0.05" ${type.q ? "" : "disabled"}></label>
+    <label class="switch"><input type="checkbox" id="pOn" ${b.on ? "checked" : ""}> ${t("Activa")}</label>
+    <button class="ghost small ${soloOn ? "soloOn" : ""}" id="pSolo" title="${t("Escucha solo esta zona para localizar problemas")}">🎧 ${t("Escuchar sola")}</button>
+    <button class="ghost small" id="pDel" title="${t("Borrar banda (Supr)")}">${t("Borrar")}</button>`;
   syncPanelValues(b);
   $("pType").onchange = e => { b.type = e.target.value; if (!TYPES[b.type].gain) b.g = 0; if (b.type === "highpass" || b.type === "lowpass") b.q = 0.71; rebuildGraph(); renderAll(); };
   $("pF").onchange = e => { b.f = clamp(+e.target.value || b.f, FMIN, FMAX); changed(b); };
@@ -386,15 +388,15 @@ function syncPanelValues(b) {
 }
 let lastInfo = "";
 function renderInfo(b) {
-  const z = zoneOf(b.f), t = TYPES[b.type];
+  const z = zoneT(zoneOf(b.f)), type = typeT(b.type);
   const keyInfo = z.id + b.type;
   if (keyInfo !== lastInfo) { lastInfo = keyInfo; const i = $("info"); i.classList.remove("swap"); void i.offsetWidth; i.classList.add("swap"); }
-  $("info").innerHTML = `<h3>${z.name} <span class="range">· ${fmtF(z.lo)} – ${fmtF(z.hi)} · estás en ${fmtF(b.f)}</span></h3>
+  $("info").innerHTML = `<h3>${z.name} <span class="range">· ${fmtF(z.lo)} – ${fmtF(z.hi)} · ${t("estás en")} ${fmtF(b.f)}</span></h3>
     <p>${z.what}</p>
-    <p><b class="up">Súbelo</b> ${z.up}</p>
-    <p><b class="down">Bájalo</b> ${z.down}</p>
-    <p><b class="warn">Cuidado:</b> ${z.care}</p>
-    <p class="typehelp"><b>${t.name}:</b> ${t.help}</p>`;
+    <p><b class="up">${t("Súbelo")}</b> ${z.up}</p>
+    <p><b class="down">${t("Bájalo")}</b> ${z.down}</p>
+    <p><b class="warn">${t("Cuidado:")}</b> ${z.care}</p>
+    <p class="typehelp"><b>${type.name}:</b> ${type.help}</p>`;
 }
 
 // ------------------------ barras (deslizadores) ------------------------
@@ -404,10 +406,10 @@ function renderBars(valuesOnly) {
     bands.forEach((b, i) => {
       const el = box.children[i], inp = el.querySelector("input");
       if (document.activeElement !== inp) inp.value = b.g;
-      el.querySelector(".bn").textContent = zoneOf(b.f).name;
+      el.querySelector(".bn").textContent = zoneT(zoneOf(b.f)).name;
       el.querySelector(".bf").textContent = fmtF(b.f);
       const gEl = el.querySelector(".bg");
-      gEl.textContent = TYPES[b.type].gain ? fmtG(b.g).replace(",0 ", " ") : TYPES[b.type].name;
+      gEl.textContent = TYPES[b.type].gain ? fmtG(b.g).replace(/[.,]0 /, " ") : typeT(b.type).name;
       gEl.className = "bg" + (b.g > 0 ? " up" : b.g < 0 ? " down" : "");
       el.classList.toggle("sel", b.uid === selUid);
     });
@@ -416,7 +418,7 @@ function renderBars(valuesOnly) {
   box.style.gridTemplateColumns = `repeat(${Math.max(bands.length, 1)}, minmax(56px, 1fr))`;
   box.innerHTML = bands.map((b, i) => `
     <div class="band ${b.uid === selUid ? "sel" : ""} ${b.on ? "" : "bypass"}" data-uid="${b.uid}">
-      <div class="bn">${zoneOf(b.f).name}</div>
+      <div class="bn">${zoneT(zoneOf(b.f)).name}</div>
       <input type="range" min="-18" max="18" step="0.1" value="${b.g}" ${TYPES[b.type].gain ? "" : "disabled"} style="accent-color:${b.color}">
       <div class="bg"></div>
       <div class="bf"></div>
@@ -432,10 +434,19 @@ function renderBars(valuesOnly) {
 }
 function renderAll() { renderPanel(true); renderBars(false); }
 
+// al cambiar de idioma: se vuelven a escribir los textos sin tocar las bandas
+function renderEqTexts() {
+  renderAll();
+  document.querySelectorAll(".chip").forEach((c, i) => {
+    c.textContent = fixT(FIXES[i]).label;
+    if (c.classList.contains("on")) $("fixMsg").textContent = "✓ " + fixT(FIXES[i]).msg;
+  });
+}
+
 // ---------------------------- arranque ----------------------------
 function initEq() {
   resetBands();
-  $("chips").innerHTML = FIXES.map((f, i) => `<button class="chip" data-i="${i}">${f.label}</button>`).join("");
+  $("chips").innerHTML = FIXES.map((f, i) => `<button class="chip" data-i="${i}">${fixT(f).label}</button>`).join("");
   document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
     const fix = FIXES[+c.dataset.i];
     resetBands();
@@ -443,7 +454,7 @@ function initEq() {
     if (fix.hp) Object.assign(bands[0], { type: "highpass", f: fix.hp, q: 0.71, g: 0 });
     selUid = (bands.find(b => b.zone === Object.keys(fix.set)[0]) || bands[0]).uid;
     $("eqOn").checked = true; soloOn = false;
-    rebuildGraph(); renderAll(); message("✓ " + fix.msg);
+    rebuildGraph(); renderAll(); message("✓ " + fixT(fix).msg);
     document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === c));
   });
   $("eqOn").onchange = () => rebuildGraph();

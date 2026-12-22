@@ -103,14 +103,17 @@ def render(job_id: str, req: RenderRequest):
     return {"ok": True, "silent": silent}
 
 
+def final_name(job: dict, ext: str, lang: str = "es") -> str:
+    return f"{Path(job['name'] or 'audio').stem}_{'enhanced' if lang == 'en' else 'mejorado'}{ext}"
+
+
 @app.get("/api/jobs/{job_id}/final")
-def get_final(job_id: str):
+def get_final(job_id: str, lang: str = "es"):
     job = jobs.get(job_id)
     if not job or "final" not in job:
         raise HTTPException(404, "Aún no está listo")
     path = WORK / job_id / job["final"]
-    stem = Path(job["name"] or "audio").stem
-    return FileResponse(path, filename=f"{stem}_mejorado{path.suffix}")
+    return FileResponse(path, filename=final_name(job, path.suffix, lang))
 
 
 @app.get("/api/status")
@@ -121,6 +124,7 @@ def status():
 
 class Settings(BaseModel):
     theme: Literal["system", "light", "dark"] = "system"
+    lang: Literal["system", "es", "en"] = "system"
 
 
 def load_settings() -> Settings:
@@ -133,16 +137,18 @@ def load_settings() -> Settings:
 @app.put("/api/settings")
 def put_settings(settings: Settings):
     # En un archivo y no en localStorage: la app de escritorio cambia de puerto en cada
-    # arranque y el navegador lo trataría como otro sitio.
+    # arranque y el navegador lo trataría como otro sitio. Solo cambia lo que se envía.
+    settings = load_settings().model_copy(update=settings.model_dump(exclude_unset=True))
     SETTINGS.write_text(json.dumps(settings.model_dump()), encoding="utf-8")
     return settings
 
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    """La página sale ya con el tema elegido, para que no parpadee al abrir."""
+    """La página sale ya con el tema y el idioma elegidos, para que no parpadee al abrir."""
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    html = html.replace('data-theme="system"', f'data-theme="{load_settings().theme}"', 1)
+    s = load_settings()
+    html = html.replace('data-theme="system" data-lang="system"', f'data-theme="{s.theme}" data-lang="{s.lang}"', 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 

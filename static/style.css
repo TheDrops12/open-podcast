@@ -51,6 +51,7 @@ h1 { margin: 0; font-size: clamp(32px, 5vw, 46px); line-height: 1.05; font-weigh
                 color: var(--muted); transition: color .2s, background .2s; }
 .theme button:hover { color: var(--ink); }
 .theme button[aria-pressed=true] { background: var(--panel); color: var(--accent); box-shadow: 0 1px 3px #0003, 0 1px 0 var(--panel-edge) inset; }
+.theme.lang button { font-size: 12px; font-weight: 700; }
 .theme svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .led { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .led.wait { background: var(--muted); box-shadow: none; animation: blink 1s steps(2) infinite; }

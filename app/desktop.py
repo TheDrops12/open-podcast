@@ -39,17 +39,17 @@ class Api:
         self._window = None  # privado: pywebview no recorre atributos con _
         self._dest = None  # destino elegido en "Guardar como"
 
-    def choose_destination(self, job_id: str, fmt: str) -> dict:
+    def choose_destination(self, job_id: str, fmt: str, lang: str = "es") -> dict:
         """Abre el diálogo "Guardar como"; el audio se prepara después, si no se cancela."""
-        from .server import jobs
+        from .server import final_name, jobs
         import webview
 
         job = jobs.get(job_id)
         if not job:
             return {"ok": False, "error": "El audio ya no está disponible"}
-        name = f"{Path(job['name'] or 'audio').stem}_mejorado.{fmt}"
+        name = final_name(job, f".{fmt}", lang)
         start = str(Path.home() / "Music") if (Path.home() / "Music").exists() else str(Path.home())
-        kinds = ("Audio WAV (*.wav)",) if fmt == "wav" else ("Audio MP3 (*.mp3)",)
+        kinds = (f"{fmt.upper()} audio (*.{fmt})" if lang == "en" else f"Audio {fmt.upper()} (*.{fmt})",)
         dest = self._window.create_file_dialog(webview.SAVE_DIALOG, directory=start, save_filename=name,
                                               file_types=kinds)
         if not dest:

@@ -156,8 +156,8 @@ function makeKnob(el, { key, label, desc, value, def, onChange }) {
     return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
   }).join("");
   el.innerHTML = `
-    <div class="klabel">${label}</div>
-    <div class="knob" tabindex="0" role="slider" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">
+    <div class="klabel" data-i18n>${label}</div>
+    <div class="knob" tabindex="0" role="slider" aria-label="${label}" data-i18n-attr="aria-label" aria-valuemin="0" aria-valuemax="100">
       <svg viewBox="0 0 132 132" aria-hidden="true">
         <defs>
           <radialGradient id="${gid}" cx="38%" cy="30%" r="75%">
@@ -177,7 +177,7 @@ function makeKnob(el, { key, label, desc, value, def, onChange }) {
     </div>
     <div class="kval"><span></span><small>%</small></div>
     <div class="meter" aria-hidden="true">${"<i></i>".repeat(16)}</div>
-    <div class="kdesc">${desc}</div>`;
+    <div class="kdesc" data-i18n>${desc}</div>`;
   const knob = el.querySelector(".knob"), rot = el.querySelector(".rot"), val = el.querySelector(".kval span");
   const tickEls = [...el.querySelectorAll(".tick")], segs = [...el.querySelectorAll(".meter i")];
   let v = value, shown = value, anim = null;

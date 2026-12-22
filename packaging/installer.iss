@@ -11,7 +11,7 @@
 #endif
 
 #define AppName "Open Podcast"
-#define AppVersion "1.1.0"
+#define AppVersion "1.2.0"
 #define AppExe "Open Podcast.exe"
 
 [Setup]
@@ -32,12 +32,21 @@ OutputBaseFilename=OpenPodcast-{#AppVersion}-Windows-{#Suffix}
 SetupIconFile=open-podcast.ico
 UninstallDisplayIcon={app}\{#AppExe}
 WizardStyle=modern
+ShowLanguageDialog=auto
 Compression=lzma2/normal
 SolidCompression=no
 LZMANumBlockThreads=8
 
 [Languages]
+; el del sistema; si no es español, inglés (el primero de la lista)
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[CustomMessages]
+en.NoNvidia=This installer is for NVIDIA cards, but this computer has: %1.%n%nThe app will work, only slower. The "AMD-Intel" installer is a better choice.%n%nInstall anyway?
+es.NoNvidia=Este instalador es para tarjetas NVIDIA y en este equipo se detectó: %1.%n%nLa app va a funcionar, pero más lento. Conviene usar el instalador "AMD-Intel".%n%n¿Instalar igualmente?
+en.HasNvidia=This computer has an NVIDIA card (%1).%n%nThe app will work, but it is much faster with the "NVIDIA" installer.%n%nInstall anyway?
+es.HasNvidia=Este equipo tiene una tarjeta NVIDIA (%1).%n%nLa app va a funcionar, pero con el instalador "NVIDIA" es mucho más rápida.%n%n¿Instalar igualmente?
 
 [Files]
 Source: "..\dist\{#Edition}\Open Podcast\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -93,13 +102,9 @@ begin
   HasNvidia := Pos('NVIDIA', Uppercase(Gpus)) > 0;
 #if Edition == "cuda"
   if not HasNvidia then
-    Result := SuppressibleMsgBox('Este instalador es para tarjetas NVIDIA y en este equipo se detectó: ' + Gpus + '.' + #13#10#13#10 +
-      'La app va a funcionar, pero más lento. Conviene usar el instalador "AMD-Intel".' + #13#10#13#10 +
-      '¿Instalar igualmente?', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+    Result := SuppressibleMsgBox(FmtMessage(CustomMessage('NoNvidia'), [Gpus]), mbConfirmation, MB_YESNO, IDYES) = IDYES;
 #else
   if HasNvidia then
-    Result := SuppressibleMsgBox('Este equipo tiene una tarjeta NVIDIA (' + Gpus + ').' + #13#10#13#10 +
-      'La app va a funcionar, pero con el instalador "NVIDIA" es mucho más rápida.' + #13#10#13#10 +
-      '¿Instalar igualmente?', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+    Result := SuppressibleMsgBox(FmtMessage(CustomMessage('HasNvidia'), [Gpus]), mbConfirmation, MB_YESNO, IDYES) = IDYES;
 #endif
 end;

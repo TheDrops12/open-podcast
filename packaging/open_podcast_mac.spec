@@ -55,10 +55,13 @@ app = BUNDLE(
     name="Open Podcast.app",
     icon=str(PKG / "open-podcast.icns"),
     bundle_identifier="app.openpodcast.desktop",
-    version="1.1.0",
+    version="1.2.0",
     info_plist={
         "CFBundleDisplayName": "Open Podcast",
-        "CFBundleShortVersionString": "1.1.0",
+        # sin esto, macOS le dice a la ventana que el idioma siempre es inglés
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": ["en", "es"],
+        "CFBundleShortVersionString": "1.2.0",
         "LSMinimumSystemVersion": "14.0",   # lo exige PyTorch
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},   # la ventana lee 127.0.0.1
         "LSArchitecturePriority": ["arm64"],
