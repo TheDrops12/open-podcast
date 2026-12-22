@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Podcast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="reveal">
+    <svg class="logo" viewBox="0 0 44 44" aria-hidden="true">
+      <circle class="ring" cx="22" cy="22" r="22"/>
+      <rect class="bar" x="10" y="15" width="3" height="14" rx="1.5"/>
+      <rect class="bar" x="15.5" y="10" width="3" height="24" rx="1.5"/>
+      <rect class="bar" x="21" y="13" width="3" height="18" rx="1.5"/>
+      <rect class="bar" x="26.5" y="8" width="3" height="28" rx="1.5"/>
+      <rect class="bar" x="32" y="16" width="3" height="12" rx="1.5"/>
+    </svg>
+    <h1>Open Podcast</h1>
+    <span class="tag"><span class="led wait" id="led"></span><span id="device">Conectando…</span></span>
+  </header>
+  <p class="sub reveal" style="--d:1">Voz de estudio desde cualquier grabación. Todo se procesa en tu equipo.</p>
+
+  <section class="card reveal" style="--d:2" id="upCard">
+    <div id="drop" role="button" tabindex="0" aria-label="Elegir archivo de audio">
+      <div class="bars" aria-hidden="true"></div>
+      <strong id="dropTitle">Arrastra tu audio aquí</strong>
+      <span id="dropSub">o haz clic para elegir · MP3, WAV, M4A, FLAC, OGG, MP4…</span>
+    </div>
+    <input type="file" id="file" accept="audio/*,video/*" hidden>
+    <div class="uprow">
+      <label for="profile">Tono de la voz mejorada</label>
+      <select id="profile"><option value="">Sin perfil (solo brillo y limpieza)</option></select>
+      <span class="grow"></span>
+      <button class="primary" id="go" disabled>Procesar</button>
+    </div>
+    <div id="progressBox" class="hidden">
+      <div class="steps" id="steps"></div>
+      <div class="bar"><div id="barFill"></div></div>
+      <div class="stage" id="stage"></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="result">
+    <div class="transport">
+      <button class="play" id="play" aria-label="Reproducir o pausar">
+        <svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.87l12-7.5a1 1 0 0 0 0-1.74l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>
+      </button>
+      <div class="ab" id="ab">
+        <span class="pill"></span>
+        <button data-k="original">Original</button>
+        <button data-k="mix" class="on">Mejorado</button>
+      </div>
+      <span class="time" id="time"><b>0:00</b> / 0:00</span>
+    </div>
+    <div class="screen"><canvas id="wave"></canvas></div>
+
+    <div class="mixer">
+      <div class="chan" id="kNoise"></div>
+      <div class="chan" id="kMusic"></div>
+      <div class="chan" id="kVoice"></div>
+    </div>
+
+    <div class="export">
+      <label for="loudness">Volumen</label>
+      <select id="loudness">
+        <option value="-21" selected>Natural · -21 LUFS (como Adobe)</option>
+        <option value="-16">Podcast · -16 LUFS (Spotify, Apple)</option>
+        <option value="-14">Redes · -14 LUFS (YouTube, Instagram)</option>
+      </select>
+      <label for="fmt">Formato</label>
+      <select id="fmt"><option value="wav">WAV (máxima calidad)</option><option value="mp3">MP3</option></select>
+      <span class="grow"></span>
+      <button class="primary" id="download">Descargar</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="eqCard">
+    <div class="modhead">
+      <h2>Ecualizador</h2>
+      <div class="right">
+        <label class="switch"><input type="checkbox" id="eqOn" checked> Activado</label>
+        <button class="ghost small" id="eqReset">Restablecer</button>
+      </div>
+    </div>
+    <p class="hint">Arrastra los puntos (frecuencia ↔, ganancia ↕) · <kbd>rueda</kbd> sobre un punto: ancho (Q) ·
+      <kbd>doble clic</kbd> en la curva: nueva banda · <kbd>doble clic</kbd> en un punto: a 0 dB ·
+      <kbd>clic derecho</kbd> o <kbd>Supr</kbd>: borrar · <kbd>Mayús</kbd>: ajuste fino.</p>
+    <div class="chips" id="chips"></div>
+    <div id="fixMsg"></div>
+    <div class="screen"><canvas id="eqCanvas" tabindex="0"></canvas></div>
+    <div id="bandPanel"></div>
+    <div id="info"></div>
+    <details class="bars" open>
+      <summary>Barras de ganancia</summary>
+      <div class="bands" id="bands"></div>
+    </details>
+  </section>
+
+  <footer>Las perillas y el ecualizador suenan en vivo: solo se procesa al descargar · <kbd>Espacio</kbd> reproduce o pausa</footer>
+</main>
+<div id="toast" role="status"><span class="led"></span><span id="toastText"></span><button id="toastBtn" class="hidden"></button></div>
+
+<script src="player.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+window.$ = $;
+let file = null;
+window.job = null;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// barras animadas de la zona de subida
+$("drop").querySelector(".bars").innerHTML = Array.from({ length: 28 }, (_, i) =>
+  `<i style="--i:${i};--h:${(0.35 + 0.65 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6))).toFixed(2)}"></i>`).join("");
+
+function toast(text, action) {
+  $("toastText").textContent = text; $("toast").classList.add("show");
+  const b = $("toastBtn"); b.classList.toggle("hidden", !action);
+  if (action) { b.textContent = action.label; b.onclick = () => { action.run(); $("toast").classList.remove("show"); }; }
+  clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").classList.remove("show"), action ? 6000 : 2600);
+}
+window.toast = toast;
+
+fetch("/api/status").then(r => r.json()).then(s => {
+  $("device").textContent = s.device.label;
+  $("device").title = s.device.notes.join(" · ");
+  $("led").classList.remove("wait");
+  for (const p of s.profiles) {
+    const o = new Option(p === "adobe" ? "Como Adobe Podcast" : p, p);
+    $("profile").add(o); if (p === "adobe") o.selected = true;
+  }
+  Engine.rangeDb = s.remove_range_db;
+  Engine.defaultMix = { ...s.default_mix }; Engine.mix = { ...s.default_mix };
+  buildKnobs();
+}).catch(() => { $("device").textContent = "Sin conexión con el servidor"; });
+
+// ---------------- subir y procesar ----------------
+const STEPS = [
+  { name: "Separar música", match: ["Decodificando", "Separando"] },
+  { name: "Limpiar voz", match: ["Limpiando"] },
+  { name: "Mejorar tono", match: ["Mejorando", "Midiendo"] },
+  { name: "Preparar mezclador", match: ["Cargando", "Listo"] },
+];
+$("steps").innerHTML = STEPS.map(s => `<div class="step"><span class="ic"></span>${s.name}</div>`).join("");
+function setStep(stage, done) {
+  let idx = STEPS.findIndex(s => s.match.some(m => stage.startsWith(m)));
+  if (idx < 0) idx = 0;
+  [...$("steps").children].forEach((el, i) => {
+    el.classList.toggle("done", done || i < idx);
+    el.classList.toggle("active", !done && i === idx);
+  });
+}
+
+$("drop").onclick = () => $("file").click();
+$("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
+$("file").onchange = e => pick(e.target.files[0]);
+["dragover", "dragenter"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => pick(e.dataTransfer.files[0]));
+function pick(f) {
+  if (!f) return;
+  file = f;
+  $("drop").classList.remove("has"); void $("drop").offsetWidth; $("drop").classList.add("has");
+  $("dropTitle").textContent = f.name;
+  $("dropSub").textContent = (f.size / 1048576).toFixed(1).replace(".", ",") + " MB · listo para procesar";
+  $("go").disabled = false;
+}
+
+$("go").onclick = async () => {
+  $("go").disabled = true;
+  Engine.pause();
+  $("progressBox").classList.remove("hidden");
+  setProgress(0, "Subiendo…"); setStep("Decodificando");
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("profile", $("profile").value);
+  try {
+    const r = await fetch("/api/enhance", { method: "POST", body: fd });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    job = await r.json();
+    poll();
+  } catch (err) { fail(err.message); }
+};
+function setProgress(v, text) {
+  $("barFill").style.width = (v * 100) + "%";
+  $("stage").textContent = text; $("stage").classList.remove("error");
+}
+function fail(msg) { $("stage").textContent = "Error: " + msg; $("stage").classList.add("error"); $("go").disabled = false; }
+async function poll() {
+  const j = await (await fetch("/api/jobs/" + job.id)).json();
+  if (j.status === "error") return fail(j.error);
+  setProgress(j.progress * 0.9, j.stage + "… " + Math.round(j.progress * 100) + "%");
+  setStep(j.stage);
+  if (j.status === "done") { job = j; return showResult(); }
+  setTimeout(poll, 500);
+}
+async function showResult() {
+  setStep("Cargando");
+  setProgress(0.9, "Cargando capas en el mezclador…");
+  try {
+    await Engine.load(job.id, job.meta, p => setProgress(0.9 + 0.1 * p, "Cargando capas en el mezclador…"));
+  } catch (err) { return fail("no se pudieron cargar las capas: " + err.message); }
+  setStep("Listo", true);
+  setProgress(1, "¡Listo! Mueve las perillas mientras suena.");
+  $("go").disabled = false;
+  for (const id of ["result", "eqCard"]) {
+    const el = $(id); el.classList.remove("hidden", "reveal"); void el.offsetWidth;
+    el.classList.add("reveal"); el.style.setProperty("--d", id === "eqCard" ? 2 : 0);
+  }
+  waveIntro = performance.now();
+  setMode("mix");
+  if (typeof ensureAudioGraph === "function") ensureAudioGraph();
+  setTimeout(() => $("result").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }), 250);
+}
+
+// ---------------- perillas ----------------
+const knobs = {};
+function buildKnobs() {
+  const d = Engine.defaultMix;
+  knobs.noise = makeKnob($("kNoise"), { key: "noise", label: "Sacar ruido", value: d.noise, def: d.noise,
+    desc: "Quita el ruido de fondo, el eco de la sala y los ruidos cercanos. Al 100% queda solo la voz; un poco menos deja un ambiente natural.",
+    onChange: v => { Engine.setMix("noise", v); setMode("mix"); } });
+  knobs.music = makeKnob($("kMusic"), { key: "music", label: "Sacar música", value: d.music, def: d.music,
+    desc: "Quita la música de fondo. Bájalo si quieres conservar la música detrás de la voz.",
+    onChange: v => { Engine.setMix("music", v); setMode("mix"); } });
+  knobs.enhance = makeKnob($("kVoice"), { key: "voice", label: "Mejorar voz", value: d.enhance, def: d.enhance,
+    desc: "Tono de estudio: brillo, cuerpo y ecualización estilo Adobe. Al 0% la voz queda limpia pero con su tono original.",
+    onChange: v => { Engine.setMix("enhance", v); setMode("mix"); } });
+}
+$("loudness").onchange = e => Engine.setLoudness(+e.target.value);
+
+// ---------------- reproductor ----------------
+function movePill() {
+  const on = $("ab").querySelector("button.on"), pill = $("ab").querySelector(".pill");
+  pill.style.width = on.offsetWidth + "px";
+  pill.style.transform = `translateX(${on.offsetLeft - 4}px)`;
+}
+function setMode(m) {
+  if (Engine.mode !== m) Engine.setMode(m);
+  document.querySelectorAll("#ab button").forEach(b => b.classList.toggle("on", b.dataset.k === m));
+  movePill();
+}
+window.addEventListener("resize", movePill);
+document.querySelectorAll("#ab button").forEach(b => b.onclick = () => setMode(b.dataset.k));
+$("play").onclick = () => { Engine.toggle(); if (typeof ensureAudioGraph === "function") ensureAudioGraph(); };
+Engine.on(() => $("play").classList.toggle("on", Engine.playing));
+
+let waveIntro = 0, hoverX = null;
+const wave = $("wave");
+wave.onclick = e => { const r = wave.getBoundingClientRect(); Engine.seek((e.clientX - r.left) / r.width * Engine.duration); };
+wave.onpointermove = e => { hoverX = e.clientX - wave.getBoundingClientRect().left; };
+wave.onpointerleave = () => { hoverX = null; };
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && !$("result").classList.contains("hidden") && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)
+      && !e.target.closest(".knob")) { e.preventDefault(); $("play").click(); }
+});
+const fmtT = s => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
+const smooth = new Float32Array(2048);
+function drawWave(now) {
+  requestAnimationFrame(drawWave);
+  if (wave.offsetParent === null || !Engine.buf.voice) return;
+  const dpr = devicePixelRatio || 1, W = wave.width = wave.clientWidth * dpr, H = wave.height = wave.clientHeight * dpr;
+  const g = wave.getContext("2d"), n = Math.min(2048, Math.floor(wave.clientWidth / 4)), p = Engine.peaks(n);
+  const bw = W / n, pos = Engine.currentTime() / Engine.duration, mix = Engine.mode === "mix";
+  const intro = reduced ? 1 : Math.min(1, (now - waveIntro) / 900);
+  for (let i = 0; i < n; i++) {
+    smooth[i] += (p[i] - smooth[i]) * (reduced ? 1 : 0.22);        // transición suave al mover perillas
+    const local = Math.min(1, Math.max(0, intro * 1.6 - i / n * 0.6)); // la onda "crece" de izquierda a derecha
+    const ease = 1 - Math.pow(1 - local, 3);
+    const played = i / n < pos;
+    const near = Engine.playing ? Math.max(0, 1 - Math.abs(i / n - pos) * n / 6) : 0;
+    const bh = Math.max(2 * dpr, smooth[i] * (H - 8 * dpr) * ease * (1 + near * 0.12));
+    g.fillStyle = played ? (mix ? "#ff5b1f" : "#c9c5bc") : (mix ? "#4a4c47" : "#3a3c38");
+    g.fillRect(i * bw + dpr * 0.5, (H - bh) / 2, Math.max(dpr, bw - 1.5 * dpr), bh);
+  }
+  const px = pos * W;
+  g.fillStyle = "#ff5b1f33"; g.fillRect(px - 3 * dpr, 0, 6 * dpr, H);
+  g.fillStyle = "#fff"; g.fillRect(px - dpr * 0.75, 0, 1.5 * dpr, H);
+  if (hoverX != null) {
+    const hx = hoverX * dpr; g.fillStyle = "#ffffff40"; g.fillRect(hx, 0, dpr, H);
+    g.font = `${11 * dpr}px Archivo, system-ui`; g.fillStyle = "#e9e6df";
+    g.textAlign = hx > W - 60 * dpr ? "right" : "left";
+    g.fillText(fmtT(hoverX / wave.clientWidth * Engine.duration), hx + (g.textAlign === "left" ? 6 : -6) * dpr, 14 * dpr);
+  }
+  $("time").innerHTML = `<b>${fmtT(Engine.currentTime())}</b> / ${fmtT(Engine.duration)}`;
+}
+requestAnimationFrame(drawWave);
+
+// ---------------- descargar ----------------
+$("download").onclick = async () => {
+  const btn = $("download"), base = "/api/jobs/" + job.id + "/";
+  btn.classList.add("busy"); btn.textContent = "Preparando…";
+  try {
+    const r = await fetch(base + "render", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mix: Engine.mix, bands: eqIsFlat() ? [] : eqPayload(),
+                             loudness: +$("loudness").value, fmt: $("fmt").value }) });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const api = window.pywebview && window.pywebview.api;
+    if (api) {  // app de escritorio: diálogo nativo "Guardar como"
+      btn.textContent = "Guardar como…";
+      const res = await api.save_final(job.id);
+      if (res.ok) toast("Guardado: " + res.path.split(/[\\/]/).pop(), { label: "Abrir carpeta", run: () => api.show_in_folder(res.path) });
+      else if (!res.cancelled) throw new Error(res.error);
+    } else {
+      const a = document.createElement("a"); a.href = base + "final?t=" + Date.now(); a.download = ""; a.click();
+      toast("Descarga lista: " + (job.name || "audio").replace(/\.[^.]+$/, "") + "_mejorado." + $("fmt").value);
+    }
+  } catch (err) { toast("No se pudo exportar: " + err.message); }
+  btn.classList.remove("busy"); btn.textContent = "Descargar";
+};
+}
+</script>
+<script src="eq.js"></script>
+</body>
+</html>

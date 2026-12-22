@@ -1,0 +1,107 @@
+﻿"""Open Podcast como aplicación de escritorio (Windows y Mac).
+
+Arranca el servidor local en un puerto libre (solo accesible desde este equipo) y lo
+muestra en una ventana nativa: WebView2 (el motor de Edge) en Windows y WebKit en Mac.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import socket
+import sys
+import threading
+import time
+from pathlib import Path
+
+from .paths import DATA, FROZEN, MAC, RES
+
+# En la app empaquetada no hay consola: los mensajes van a un archivo de registro.
+if FROZEN or sys.stdout is None:
+    _log = open(DATA / "open-podcast.log", "a", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stderr = _log
+    import faulthandler
+    faulthandler.enable(_log)  # si algo se cuelga o cierra de golpe, queda registrado
+    if os.environ.get("OPENPODCAST_DEBUG"):
+        faulthandler.dump_traceback_later(int(os.environ["OPENPODCAST_DEBUG"]), repeat=True, file=_log)
+    print(f"--- Open Podcast {time.strftime('%Y-%m-%d %H:%M:%S')}")
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class Api:
+    """Funciones que la interfaz puede llamar (window.pywebview.api.*)."""
+
+    def __init__(self) -> None:
+        self._window = None  # privado: pywebview no recorre atributos con _
+
+    def save_final(self, job_id: str) -> dict:
+        from .server import WORK, jobs
+        import webview
+
+        job = jobs.get(job_id)
+        if not job or "final" not in job:
+            return {"ok": False, "error": "El archivo aún no está listo"}
+        src = WORK / job_id / job["final"]
+        name = f"{Path(job['name'] or 'audio').stem}_mejorado{src.suffix}"
+        start = str(Path.home() / "Music") if (Path.home() / "Music").exists() else str(Path.home())
+        kinds = ("Audio WAV (*.wav)",) if src.suffix == ".wav" else ("Audio MP3 (*.mp3)",)
+        dest = self._window.create_file_dialog(webview.SAVE_DIALOG, directory=start, save_filename=name,
+                                              file_types=kinds)
+        if not dest:
+            return {"ok": False, "cancelled": True}
+        dest = dest if isinstance(dest, str) else dest[0]
+        shutil.copyfile(src, dest)
+        return {"ok": True, "path": dest}
+
+    def show_in_folder(self, path: str) -> None:
+        import subprocess
+        if MAC:
+            subprocess.Popen(["open", "-R", path])  # lo muestra seleccionado en el Finder
+        else:
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+
+
+def main() -> None:
+    import uvicorn
+    import webview
+
+    from .server import app, enhancer
+
+    port = int(os.environ.get("OPENPODCAST_PORT") or 0) or _free_port()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None,
+                                           log_level="warning"))
+    threading.Thread(target=server.run, daemon=True).start()
+
+    def preload():  # los modelos se cargan mientras la ventana se abre
+        try:
+            enhancer.load()
+            enhancer.load_demucs()
+        except Exception as exc:
+            print("Error al precargar modelos:", exc)
+
+    threading.Thread(target=preload, daemon=True).start()
+    for _ in range(200):
+        if server.started:
+            break
+        time.sleep(0.05)
+
+    api = Api()
+    window = webview.create_window(
+        "Open Podcast", f"http://127.0.0.1:{port}/", js_api=api,
+        width=1220, height=900, min_size=(760, 620), background_color="#141413", text_select=True)
+    api._window = window
+    if MAC:  # el icono lo pone el paquete .app
+        webview.start(private_mode=False, storage_path=str(DATA / "webview"))
+    else:
+        icon = RES / "packaging" / "open-podcast.ico"
+        webview.start(gui="edgechromium", icon=str(icon) if icon.exists() else None, private_mode=False,
+                      storage_path=str(DATA / "webview"))
+    server.should_exit = True
+
+
+if __name__ == "__main__":
+    main()

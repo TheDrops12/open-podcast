@@ -1,0 +1,8 @@
+# PyTorch: instálalo antes según tu equipo (ver README.md)
+deepfilternet
+demucs
+fastapi
+uvicorn[standard]
+python-multipart
+soundfile
+numpy

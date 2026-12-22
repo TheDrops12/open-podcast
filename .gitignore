@@ -1,0 +1,17 @@
+# entornos, construcciones y trabajos
+.venv*/
+.herramientas/
+__pycache__/
+build/
+dist/
+work/
+webview/
+*.log
+# se descargan o copian al construir
+packaging/models/
+packaging/bin/
+packaging/bin-mac/
+# audios propios: solo se sube la muestra sintética que usa la prueba automática
+muestras/*
+!muestras/voz_ruidosa.mp3
+.claude/

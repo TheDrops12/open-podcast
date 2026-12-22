@@ -1,0 +1,17 @@
+OPEN PODCAST PARA MAC (procesadores M)
+
+Necesita macOS 14 o posterior, internet y unos 10 GB libres.
+
+1. Descomprime el ZIP haciendo doble clic.
+2. Abre la app Terminal (Cmd + Espacio, escribe "Terminal", Enter).
+3. Escribe   bash   y un espacio. Arrastra el archivo build_mac.sh a la ventana y pulsa Enter.
+4. Si aparece una ventana para instalar las herramientas de Apple, acepta, espera a que
+   termine y repite el paso 3.
+5. Espera. La app se va a abrir y cerrar sola una vez: es la prueba automática.
+6. Al final se abre el instalador: arrastra Open Podcast a Aplicaciones.
+
+Si algo falla, el detalle queda en la carpeta personal, en
+OpenPodcast-build/construccion.log. Ese archivo dice qué pasó.
+
+El instalador queda en OpenPodcast-build/dist/mac. Después de guardarlo en otro lugar,
+se puede borrar toda la carpeta OpenPodcast-build.
