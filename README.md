@@ -114,3 +114,9 @@ py -3.11 -m venv .venv-dml
 - `packaging/smoke_test.py`: prueba automática que usa `build_mac.sh`.
 - `packaging/fetch_models.py`: descarga los modelos para incluirlos en la app.
 - `work/`: archivos procesados (se puede borrar).
+
+## Licencia
+
+El código de Open Podcast usa la licencia [MIT](LICENSE). Los instaladores incluyen además programas y modelos de terceros, cada uno con su propia licencia: entre ellos [FFmpeg](https://ffmpeg.org/legal.html), [Demucs](https://github.com/adefossez/demucs), [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) y [PyTorch](https://github.com/pytorch/pytorch).
+
+Proyecto independiente, sin relación con Adobe.
