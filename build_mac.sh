@@ -74,7 +74,7 @@ done
 grep -q libmp3lame <<<"$ENCODERS" || fail "este ffmpeg no puede exportar MP3."
 
 echo "==> 4/7 Prueba de la IA en este Mac"
-"$VENV/bin/python" -W ignore "$PKG/smoke_test.py" engine "$ROOT/muestras/voz_ruidosa.mp3"
+PATH="$PKG/bin-mac:$PATH" "$VENV/bin/python" -W ignore "$PKG/smoke_test.py" engine "$ROOT/muestras/voz_ruidosa.mp3"
 
 echo "==> 5/7 Open Podcast.app (unos minutos)"
 "$VENV/bin/python" -m PyInstaller "$PKG/open_podcast_mac.spec" --noconfirm --clean --log-level WARN \
