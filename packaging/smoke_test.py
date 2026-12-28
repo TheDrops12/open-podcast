@@ -1,7 +1,9 @@
 """Prueba rápida que usa build_mac.sh.
 
     smoke_test.py engine audio          compara la separación en la GPU con la del procesador
-    smoke_test.py app audio puerto      sube, procesa y exporta un audio con la app abierta
+    smoke_test.py app audio puerto instalador
+                                        sube, procesa y exporta un audio con la app abierta, y comprueba
+                                        su versión y el instalador que buscaría para actualizarse
 """
 import json
 import sys
@@ -43,7 +45,7 @@ def engine(path: Path) -> None:
         sys.exit("    La limpieza de voz no dio un audio válido.")
 
 
-def app(path: Path, port: str) -> None:
+def app(path: Path, port: str, installer: str) -> None:
     base = f"http://127.0.0.1:{port}"
 
     def call(url, data=None, kind="application/json"):
@@ -59,6 +61,11 @@ def app(path: Path, port: str) -> None:
     else:
         sys.exit("    La app no respondió en 2 minutos.")
     print("    motor:", status["device"]["label"])
+    source = (Path(__file__).resolve().parent.parent / "app" / "__init__.py").read_text(encoding="utf-8")
+    expected, up = (source.split('"')[1], installer), status["update"]
+    if (up["version"], up["edition"]) != expected:
+        sys.exit(f"    Versión o edición equivocada: {up}, se esperaba {expected}")
+    print("    versión:", *expected)
     b = uuid.uuid4().hex
     body = (f'--{b}\r\nContent-Disposition: form-data; name="profile"\r\n\r\nadobe\r\n'
             f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="prueba.mp3"\r\n'
@@ -88,4 +95,4 @@ def app(path: Path, port: str) -> None:
 if sys.argv[1] == "engine":
     engine(Path(sys.argv[2]))
 else:
-    app(Path(sys.argv[2]), sys.argv[3])
+    app(Path(sys.argv[2]), *sys.argv[3:5])

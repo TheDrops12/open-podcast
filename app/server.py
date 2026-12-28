@@ -14,8 +14,9 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import VERSION
 from .engine import DEFAULT_MIX, REMOVE_RANGE_DB, Enhancer
-from .paths import SETTINGS, STATIC, WORK
+from .paths import FROZEN, MAC, SETTINGS, STATIC, WORK
 from .tone import PROFILES
 STEMS = ("voice", "enh", "noise", "music")
 
@@ -116,15 +117,29 @@ def get_final(job_id: str, lang: str = "es"):
     return FileResponse(path, filename=final_name(job, path.suffix, lang))
 
 
+def edition() -> str:
+    """Final del nombre del instalador de esta edición; vacío si se usa desde el código."""
+    if not FROZEN:
+        return ""
+    if MAC:
+        return "AppleSilicon.dmg"
+    import torch
+    return "Windows-NVIDIA.exe" if torch.version.cuda else "Windows-AMD-Intel.exe"
+
+
 @app.get("/api/status")
 def status():
+    s = load_settings()
     return {"device": enhancer.status(), "profiles": list_profiles(), "default_mix": DEFAULT_MIX,
-            "remove_range_db": REMOVE_RANGE_DB}
+            "remove_range_db": REMOVE_RANGE_DB,
+            "update": {"version": VERSION, "edition": edition(), "auto": s.updates, "skip": s.skip}}
 
 
 class Settings(BaseModel):
     theme: Literal["system", "light", "dark"] = "system"
     lang: Literal["system", "es", "en"] = "system"
+    updates: bool = True  # avisar si hay una versión nueva
+    skip: str = ""  # versión de la que no se quiere volver a avisar
 
 
 def load_settings() -> Settings:

@@ -36,6 +36,14 @@
   </header>
   <p class="sub reveal" style="--d:1" data-i18n>Voz de estudio desde cualquier grabación. Todo se procesa en tu equipo.</p>
 
+  <section class="card update hidden" id="update" role="status">
+    <span class="led"></span><strong id="updText"></strong>
+    <span class="grow"></span>
+    <button class="ghost small" id="updSkip" data-i18n>Omitir esta versión</button>
+    <a class="ghost small" id="updNotes" target="_blank" rel="noopener noreferrer" data-i18n>Ver novedades</a>
+    <a class="primary small" id="updGet" target="_blank" rel="noopener noreferrer" data-i18n>Descargar</a>
+  </section>
+
   <section class="card reveal" style="--d:2" id="upCard">
     <div id="drop" role="button" tabindex="0" aria-label="Elegir archivo de audio" data-i18n-attr="aria-label">
       <div class="bars" aria-hidden="true"></div>
@@ -114,11 +122,17 @@
   </section>
 
   <footer data-i18n="@footer">Las perillas y el ecualizador suenan en vivo: solo se procesa al guardar · <kbd>Espacio</kbd> reproduce o pausa</footer>
+  <div class="ver">
+    <span id="version"></span>
+    <label class="switch"><input type="checkbox" id="updAuto" checked> <span data-i18n>Avisar si hay una versión nueva</span></label>
+    <button class="ghost small" id="updNow" data-i18n>Buscar ahora</button>
+  </div>
 </main>
 <div id="toast" role="status"><span class="led"></span><span id="toastText"></span><button id="toastBtn" class="hidden"></button></div>
 
 <script src="i18n.js"></script>
 <script src="player.js"></script>
+<script src="updates.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -155,6 +169,7 @@ fetch("/api/status").then(r => r.json()).then(s => {
   Engine.rangeDb = s.remove_range_db;
   Engine.defaultMix = { ...s.default_mix }; Engine.mix = { ...s.default_mix };
   buildKnobs(); translatePage();
+  Updates.start(s.update);
 }).catch(() => { device = { label: "Sin conexión con el servidor", notes: [] }; showDevice(); });
 
 // ---------------- idioma y tema ----------------
@@ -162,9 +177,10 @@ function saveSettings(change) {
   fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) })
     .then(r => { if (!r.ok) throw new Error(); }).catch(() => toast(t("No se pudieron guardar los ajustes")));
 }
+window.saveSettings = saveSettings;
 const langBtns = [...$("lang").children];
 function applyLang() {  // cambia los textos sin recargar: el audio cargado no se pierde
-  resolveLang(); translatePage(); showDevice(); showFile(); showStage(...stage);
+  resolveLang(); translatePage(); showDevice(); showFile(); showStage(...stage); Updates.render();
   langBtns.forEach(b => b.setAttribute("aria-pressed", b.dataset.l === LANG));
   if (typeof renderEqTexts === "function") renderEqTexts();
   if (!$("result").classList.contains("hidden")) movePill();

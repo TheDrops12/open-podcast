@@ -87,7 +87,7 @@ codesign --verify --deep "$APP"
 
 echo "==> 6/7 Prueba de la app terminada (se abre y se cierra sola)"
 OPENPODCAST_PORT=8799 "$APP/Contents/MacOS/Open Podcast" & APP_PID=$!
-if "$VENV/bin/python" "$PKG/smoke_test.py" app "$ROOT/muestras/voz_ruidosa.mp3" 8799; then OK=1; else OK=0; fi
+if "$VENV/bin/python" "$PKG/smoke_test.py" app "$ROOT/muestras/voz_ruidosa.mp3" 8799 AppleSilicon.dmg; then OK=1; else OK=0; fi
 kill "$APP_PID" 2>/dev/null || true
 wait "$APP_PID" 2>/dev/null || true
 if [[ "$OK" != 1 ]]; then
@@ -99,7 +99,7 @@ fi
 echo "==> 7/7 Instalador DMG"
 STAGE="$ROOT/build/dmg"; rm -rf "$STAGE"; mkdir -p "$STAGE"
 ditto "$APP" "$STAGE/Open Podcast.app"; ln -s /Applications "$STAGE/Aplicaciones"
-DMG="$ROOT/dist/mac/OpenPodcast-1.2.0-AppleSilicon.dmg"; rm -f "$DMG"
+DMG="$ROOT/dist/mac/OpenPodcast-1.3.0-AppleSilicon.dmg"; rm -f "$DMG"
 hdiutil create -volname "Open Podcast" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
 if [[ -n "${SIGN_IDENTITY:-}" && -n "${NOTARY_PROFILE:-}" ]]; then

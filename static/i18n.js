@@ -15,6 +15,12 @@ const EN = {
   "Voz de estudio desde cualquier grabación. Todo se procesa en tu equipo.":
     "Studio-quality voice from any recording. Everything is processed on your computer.",
   "No se pudieron guardar los ajustes": "Couldn't save your settings",
+  // actualizaciones
+  "Hay una versión nueva:": "A new version is available:",
+  "Descargar": "Download", "Ver novedades": "What's new", "Omitir esta versión": "Skip this version",
+  "Avisar si hay una versión nueva": "Tell me when there's a new version",
+  "Buscar ahora": "Check now", "Ya tienes la última versión": "You have the latest version",
+  "No se pudo buscar. Revisa tu conexión o inténtalo más tarde": "Couldn't check. Check your connection or try again later",
   // subida
   "Elegir archivo de audio": "Choose an audio file",
   "Arrastra tu audio aquí": "Drop your audio here",

@@ -5,7 +5,7 @@ on:
     inputs:
       tag:
         description: Release a probar
-        default: v1.2.0
+        default: v1.3.0
 permissions:
   contents: write   # necesario para leer borradores
 jobs:
@@ -37,7 +37,7 @@ jobs:
         run: |
           $env:OPENPODCAST_PORT = '8799'
           $p = Start-Process "$env:LOCALAPPDATA\Programs\Open Podcast\Open Podcast.exe" -PassThru
-          python packaging/smoke_test.py app muestras/voz_ruidosa.mp3 8799
+          python packaging/smoke_test.py app muestras/voz_ruidosa.mp3 8799 Windows-${{ matrix.edicion }}.exe
           $code = $LASTEXITCODE
           Get-Content "$env:LOCALAPPDATA\OpenPodcast\open-podcast.log" -Tail 30
           Stop-Process -Id $p.Id -Force
