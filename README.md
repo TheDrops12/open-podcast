@@ -12,7 +12,7 @@ From [Releases](https://github.com/TheDrops12/open-podcast/releases):
 |---|---|
 | Windows with NVIDIA (GeForce / RTX) | `OpenPodcast-1.3.0-Windows-NVIDIA.exe` |
 | Windows with AMD, Intel or no graphics card | `OpenPodcast-1.3.0-Windows-AMD-Intel.exe` |
-| Mac with an M chip and macOS 14 or later | `OpenPodcast-1.0.0-AppleSilicon.dmg`, in [version 1.0.0](https://github.com/TheDrops12/open-podcast/releases/tag/v1.0.0) (1.3.0 is on its way) |
+| Mac with an M chip and macOS 14 or later | `OpenPodcast-1.3.0-AppleSilicon.dmg` |
 
 The installers aren't signed with a paid certificate, so the system warns you the first time. On Windows: **More info → Run anyway**. On Mac: **System Settings → Privacy & Security → Open Anyway**.
 
@@ -132,6 +132,7 @@ The code and its comments are in Spanish. Interface texts are written in Spanish
 - `packaging/`: icon, PyInstaller and installer configuration.
 - `build.ps1`: builds both Windows editions and their installers.
 - `build_mac.sh`: builds the Mac app and DMG (Apple Silicon).
+- `codemagic.yaml`: runs `build_mac.sh` on a Mac at codemagic.io.
 - `packaging/make_mac_zip.py`: creates the package to take to a Mac.
 - `packaging/smoke_test.py`: automated test for the finished app.
 - `packaging/fetch_models.py`: downloads the models to include in the app.
@@ -159,7 +160,7 @@ En [Releases](https://github.com/TheDrops12/open-podcast/releases):
 |---|---|
 | Windows con NVIDIA (GeForce / RTX) | `OpenPodcast-1.3.0-Windows-NVIDIA.exe` |
 | Windows con AMD, Intel o sin tarjeta | `OpenPodcast-1.3.0-Windows-AMD-Intel.exe` |
-| Mac con chip M y macOS 14 o posterior | `OpenPodcast-1.0.0-AppleSilicon.dmg`, en la [versión 1.0.0](https://github.com/TheDrops12/open-podcast/releases/tag/v1.0.0) (la 1.3.0 está en camino) |
+| Mac con chip M y macOS 14 o posterior | `OpenPodcast-1.3.0-AppleSilicon.dmg` |
 
 Los instaladores no están firmados con un certificado de pago, así que el sistema avisa la primera vez. En Windows: **Más información → Ejecutar de todas formas**. En Mac: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
 
@@ -279,6 +280,7 @@ Los textos de la interfaz se escriben en español y se traducen en `static/i18n.
 - `packaging/`: icono, configuración de PyInstaller y del instalador.
 - `build.ps1`: construye las dos ediciones de Windows y sus instaladores.
 - `build_mac.sh`: construye la app y el DMG de Mac (Apple Silicon).
+- `codemagic.yaml`: ejecuta `build_mac.sh` en un Mac de codemagic.io.
 - `packaging/make_mac_zip.py`: arma el paquete para llevar al Mac.
 - `packaging/smoke_test.py`: prueba automática que usa `build_mac.sh`.
 - `packaging/fetch_models.py`: descarga los modelos para incluirlos en la app.

@@ -1,0 +1,15 @@
+# Construye y prueba el instalador de Mac (Apple Silicon) en codemagic.io, por si GitHub no tiene equipos.
+workflows:
+  mac:
+    name: Instalador de Mac
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Construir y probar
+        script: |
+          bash build_mac.sh
+          cp "$HOME"/OpenPodcast-build/dist/mac/*.dmg "$CM_BUILD_DIR"/
+    artifacts:
+      - "*.dmg"
