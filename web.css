@@ -1,0 +1,11 @@
+/* Lo que no corresponde en la versión web */
+#kMusic, #steps .step:first-child, #batch, .ver label, .ver button { display: none !important; }
+.mixer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ver a { color: inherit; }
+main { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+@media (max-width: 760px) { .mixer { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (pointer: coarse) {
+  #wave { touch-action: pan-y; } #eqCanvas, .knob { touch-action: none; }
+  select, input { font-size: 16px !important; }  /* si no, el iPhone agranda la página al tocarlos */
+  footer, #eqCard > .hint { display: none; }  /* hablan del teclado y del mouse */
+}
