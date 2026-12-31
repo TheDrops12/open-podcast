@@ -278,6 +278,7 @@ class Enhancer:
             report("Decodificando", 0.03)
             self.decode(src, raw)
             x, _ = sf.read(raw, dtype="float32")
+        x = lift_quiet(x)
         report("Separando la música", 0.08)
         vocal = self.separate_vocals(x)
         report("Limpiando la voz con IA", 0.45)
@@ -309,6 +310,24 @@ class Enhancer:
             mid = Path(tmp) / "mix.wav"
             sf.write(mid, audio, SR, subtype="FLOAT")
             return self.finish(mid, dst, float(mix.get("enhance", 1)) > 0, fmt, loudness, channels, eq)
+
+
+def _active_rms(x: np.ndarray) -> float:
+    """Nivel medio de los tramos con voz (sin contar las pausas)."""
+    n = SR // 10
+    if len(x) < n:
+        return float(np.sqrt((x ** 2).mean())) if len(x) else 0.0
+    p = (x[: len(x) // n * n].reshape(-1, n) ** 2).mean(1)
+    return float(np.sqrt(p[p >= p.max() / 100].mean()))
+
+
+def lift_quiet(x: np.ndarray) -> np.ndarray:
+    """Sube las grabaciones muy bajas: por debajo de unos -45 dB, la limpieza toma la voz
+    por ruido y la borra. El volumen final no cambia, porque se ajusta al exportar."""
+    level, peak = _active_rms(x), float(np.abs(x).max(initial=0))
+    if peak < 1e-4 or level > 10 ** (-35 / 20):  # silencio, o volumen suficiente
+        return x
+    return x * min(10 ** (-24 / 20) / level, 0.95 / peak)
 
 
 # ---- mezcla de capas (la misma fórmula que usa el navegador, en static/player.js) ----

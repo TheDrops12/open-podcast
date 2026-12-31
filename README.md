@@ -10,9 +10,9 @@ From [Releases](https://github.com/TheDrops12/open-podcast/releases):
 
 | Computer | File |
 |---|---|
-| Windows with NVIDIA (GeForce / RTX) | `OpenPodcast-1.3.0-Windows-NVIDIA.exe` |
-| Windows with AMD, Intel or no graphics card | `OpenPodcast-1.3.0-Windows-AMD-Intel.exe` |
-| Mac with an M chip and macOS 14 or later | `OpenPodcast-1.3.0-AppleSilicon.dmg` |
+| Windows with NVIDIA (GeForce / RTX) | `OpenPodcast-1.3.1-Windows-NVIDIA.exe` |
+| Windows with AMD, Intel or no graphics card | `OpenPodcast-1.3.1-Windows-AMD-Intel.exe` |
+| Mac with an M chip and macOS 14 or later | `OpenPodcast-1.3.1-AppleSilicon.dmg` |
 
 The installers aren't signed with a paid certificate, so the system warns you the first time. On Windows: **More info → Run anyway**. On Mac: **System Settings → Privacy & Security → Open Anyway**.
 
@@ -84,7 +84,7 @@ The app uses Apple's GPU (Metal) to separate the music and the processor to clea
 1. On Windows: `.\.venv\Scripts\python packaging\make_mac_zip.py` creates `dist\OpenPodcast-para-Mac.zip`.
 2. On the Mac: unzip it and run `bash build_mac.sh` in Terminal (step-by-step instructions, in Spanish, in `LEEME.txt` inside the ZIP).
 
-The script doesn't use Homebrew or need administrator rights: it installs everything in `~/OpenPodcast-build`, tests the app and creates `dist/mac/OpenPodcast-1.3.0-AppleSilicon.dmg` there, with models and ffmpeg included. If it fails, the details are in `~/OpenPodcast-build/construccion.log`.
+The script doesn't use Homebrew or need administrator rights: it installs everything in `~/OpenPodcast-build`, tests the app and creates `dist/mac/OpenPodcast-1.3.1-AppleSilicon.dmg` there, with models and ffmpeg included. If it fails, the details are in `~/OpenPodcast-build/construccion.log`.
 
 **Gatekeeper:** without an Apple Developer account the app is only signed locally. It opens normally on the Mac where it was built; on another Mac, the first time you have to try to open it and then go to System Settings → Privacy & Security → **Open Anyway**. With a developer account (99 USD/year), `build_mac.sh` signs and notarizes it if you set `SIGN_IDENTITY` and `NOTARY_PROFILE`.
 
@@ -158,9 +158,9 @@ En [Releases](https://github.com/TheDrops12/open-podcast/releases):
 
 | Equipo | Archivo |
 |---|---|
-| Windows con NVIDIA (GeForce / RTX) | `OpenPodcast-1.3.0-Windows-NVIDIA.exe` |
-| Windows con AMD, Intel o sin tarjeta | `OpenPodcast-1.3.0-Windows-AMD-Intel.exe` |
-| Mac con chip M y macOS 14 o posterior | `OpenPodcast-1.3.0-AppleSilicon.dmg` |
+| Windows con NVIDIA (GeForce / RTX) | `OpenPodcast-1.3.1-Windows-NVIDIA.exe` |
+| Windows con AMD, Intel o sin tarjeta | `OpenPodcast-1.3.1-Windows-AMD-Intel.exe` |
+| Mac con chip M y macOS 14 o posterior | `OpenPodcast-1.3.1-AppleSilicon.dmg` |
 
 Los instaladores no están firmados con un certificado de pago, así que el sistema avisa la primera vez. En Windows: **Más información → Ejecutar de todas formas**. En Mac: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
 
@@ -232,7 +232,7 @@ La app usa la GPU de Apple (Metal) para separar la música y el procesador para 
 1. En Windows: `.\.venv\Scripts\python packaging\make_mac_zip.py` genera `dist\OpenPodcast-para-Mac.zip`.
 2. En el Mac: descomprimirlo y ejecutar `bash build_mac.sh` en la Terminal (pasos detallados en `LEEME.txt`, dentro del ZIP).
 
-El script no usa Homebrew ni administrador: instala todo en `~/OpenPodcast-build`, prueba la app y genera ahí `dist/mac/OpenPodcast-1.3.0-AppleSilicon.dmg`, con modelos y ffmpeg incluidos. Si falla, el detalle queda en `~/OpenPodcast-build/construccion.log`.
+El script no usa Homebrew ni administrador: instala todo en `~/OpenPodcast-build`, prueba la app y genera ahí `dist/mac/OpenPodcast-1.3.1-AppleSilicon.dmg`, con modelos y ffmpeg incluidos. Si falla, el detalle queda en `~/OpenPodcast-build/construccion.log`.
 
 **Gatekeeper:** sin cuenta de Apple Developer la app va firmada solo localmente. En el Mac donde se construyó abre normal; en otro Mac, la primera vez hay que intentar abrirla y luego ir a Ajustes del Sistema → Privacidad y seguridad → **Abrir igualmente**. Con cuenta de desarrollador (99 USD/año), `build_mac.sh` firma y notariza si defines `SIGN_IDENTITY` y `NOTARY_PROFILE`.
 

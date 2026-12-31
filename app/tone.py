@@ -33,7 +33,7 @@ def _voiced_ltas(audio: np.ndarray) -> np.ndarray:
     idx = np.arange(NFFT)[None, :] + hop * np.arange(n)[:, None]
     frames = audio[idx]
     rms = np.sqrt((frames ** 2).mean(1)) + 1e-12
-    voiced = frames[rms > np.percentile(rms, 55)]
+    voiced = frames[rms >= np.percentile(rms, 55)]  # >=: en silencio absoluto todos son iguales
     return (np.abs(np.fft.rfft(voiced * win, axis=1)) ** 2).mean(0)
 
 
